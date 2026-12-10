@@ -1,0 +1,126 @@
+{% extends "base_public.html" %}
+{% block title %}Painel do organizador | Check-in de Eventos{% endblock %}
+{% block main_class %} organizer-main{% endblock %}
+{% block content %}
+{% set total_inscritos = meus|sum(attribute='inscritos') %}
+{% set total_presentes = meus|sum(attribute='presentes') %}
+{% set eventos_abertos = meus|selectattr('status', 'equalto', 'aberto')|list|length %}
+<div class="organizer-dashboard">
+  <header class="organizer-welcome">
+    <div>
+      <p class="section-kicker">ESPAÇO DO ORGANIZADOR</p>
+      <h1>Olá, {{ g.user.nome.split()[0] }}.</h1>
+      <p>Organize seus eventos, acompanhe inscrições e conduza o check-in em um só lugar.</p>
+    </div>
+    <nav class="organizer-welcome-actions" aria-label="Ações do organizador">
+      <a class="button button-secondary" href="{{ url_for('main.eventos') }}">Explorar eventos</a>
+      <a class="button button-primary" href="{{ url_for('main.evento_novo') }}">Criar evento <span aria-hidden="true">+</span></a>
+    </nav>
+  </header>
+
+  <section class="organizer-summary-grid" aria-label="Resumo dos seus eventos">
+    <article class="organizer-metric-card">
+      <span class="organizer-metric-label">Eventos organizados</span>
+      <strong class="organizer-metric-value">{{ meus|length }}</strong>
+      <span class="organizer-metric-note">Todos os seus eventos</span>
+    </article>
+    <article class="organizer-metric-card">
+      <span class="organizer-metric-label">Eventos abertos</span>
+      <strong class="organizer-metric-value">{{ eventos_abertos }}</strong>
+      <span class="organizer-metric-note">Aceitando inscrições</span>
+    </article>
+    <article class="organizer-metric-card">
+      <span class="organizer-metric-label">Inscrições confirmadas</span>
+      <strong class="organizer-metric-value">{{ total_inscritos }}</strong>
+      <span class="organizer-metric-note">Somadas entre seus eventos</span>
+    </article>
+    <article class="organizer-metric-card">
+      <span class="organizer-metric-label">Presenças registradas</span>
+      <strong class="organizer-metric-value">{{ total_presentes }}</strong>
+      <span class="organizer-metric-note">Check-ins concluídos</span>
+    </article>
+  </section>
+
+  <section class="organizer-dashboard-section" aria-labelledby="organizer-events-title">
+    <header class="organizer-section-heading">
+      <div>
+        <p class="section-kicker">GESTÃO</p>
+        <h2 id="organizer-events-title">Seus eventos</h2>
+        <p>Acesse rapidamente inscrições, participantes, relatórios e check-in.</p>
+      </div>
+      <span class="organizer-section-count">{{ meus|length }} evento(s)</span>
+    </header>
+
+    {% if meus %}
+    <div class="organizer-event-grid">
+      {% for e in meus %}
+        {% set ocupacao = [((e.inscritos * 100) // e.limite_vagas), 100]|min %}
+        <article class="organizer-event-card">
+          <div class="organizer-event-heading">
+            <div>
+              <p class="organizer-event-date">{{ e.data_inicio|dt }} · {{ e.local }}</p>
+              <h3><a href="{{ url_for('main.evento', eid=e.id) }}">{{ e.titulo }}</a></h3>
+            </div>
+            <span class="admin-status admin-status-{{ e.status }}">{{ e.status }}</span>
+          </div>
+
+          <div class="organizer-event-stats">
+            <span>Vagas preenchidas <strong>{{ e.inscritos }}/{{ e.limite_vagas }}</strong></span>
+            <span>Presentes <strong>{{ e.presentes }}</strong></span>
+          </div>
+          <div class="organizer-capacity" role="meter" aria-label="Vagas preenchidas" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ ocupacao }}">
+            <span style="width: {{ ocupacao }}%"></span>
+          </div>
+
+          <nav class="organizer-event-actions" aria-label="Ações para {{ e.titulo }}">
+            <a class="button button-primary button-small" href="{{ url_for('main.dashboard', eid=e.id) }}">Dashboard</a>
+            <a class="button button-secondary button-small" href="{{ url_for('main.participantes', eid=e.id) }}">Participantes</a>
+            <a class="button button-secondary button-small" href="{{ url_for('main.checkin', eid=e.id) }}">Check-in</a>
+            <a class="button button-secondary button-small" href="{{ url_for('main.evento', eid=e.id) }}">Ver evento</a>
+            {% if e.status == 'aberto' %}
+            <a class="button button-secondary button-small" href="{{ url_for('main.evento_editar', eid=e.id) }}">Editar</a>
+            {% endif %}
+            <a class="button button-secondary button-small" href="{{ url_for('main.operadores', eid=e.id) }}">Operadores</a>
+            <a class="button button-secondary button-small" href="{{ url_for('main.relatorio', eid=e.id) }}">Exportar CSV</a>
+          </nav>
+        </article>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="organizer-empty">
+      <span class="organizer-empty-mark" aria-hidden="true">+</span>
+      <h3>Seu primeiro evento começa aqui</h3>
+      <p>Crie um evento para publicar a agenda e acompanhar inscrições e presenças.</p>
+      <a class="button button-primary" href="{{ url_for('main.evento_novo') }}">Criar meu primeiro evento</a>
+    </div>
+    {% endif %}
+  </section>
+
+  <section class="organizer-dashboard-section" aria-labelledby="operator-events-title">
+    <header class="organizer-section-heading">
+      <div>
+        <p class="section-kicker">EQUIPE DE CREDENCIAMENTO</p>
+        <h2 id="operator-events-title">Check-ins atribuídos a você</h2>
+        <p>Eventos em que você pode validar os ingressos dos participantes.</p>
+      </div>
+      <span class="organizer-section-count">{{ operados|length }} evento(s)</span>
+    </header>
+
+    {% if operados %}
+    <div class="organizer-operator-list">
+      {% for e in operados %}
+      <article class="organizer-operator-card">
+        <div>
+          <h3><a href="{{ url_for('main.evento', eid=e.id) }}">{{ e.titulo }}</a></h3>
+          <p>{{ e.data_inicio|dt }} · {{ e.local }}</p>
+        </div>
+        <a class="button button-secondary button-small" href="{{ url_for('main.checkin', eid=e.id) }}">Abrir check-in <span aria-hidden="true">→</span></a>
+      </article>
+      {% endfor %}
+    </div>
+    {% else %}
+    <p class="organizer-operator-empty">Nenhum evento de check-in foi atribuído a você.</p>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

@@ -1,0 +1,327 @@
+{% extends "base_public.html" %}
+{% import "components/macros.html" as ui %}
+{% block title %}Check-in de Eventos | Agenda do campus{% endblock %}
+{% block body_class %}landing-home{% endblock %}
+{% block main_class %} landing-main{% endblock %}
+{% block content %}
+<div class="landing-page">
+  <section class="landing-hero" aria-labelledby="home-title">
+    <div class="hero-content">
+      <p class="landing-eyebrow" data-motion>Plataforma de eventos acadêmicos</p>
+      <h1 id="home-title" data-motion>
+        <span class="hero-title-line">Onde o</span>
+        <span class="hero-title-line">conhecimento</span>
+        <span class="hero-title-line">encontra <span class="hero-title-accent">novas</span></span>
+        <span class="hero-title-line hero-title-accent">experiências.</span>
+      </h1>
+      <p class="hero-description" data-motion>Descubra eventos acadêmicos, participe de novas experiências e encontre seu próximo encontro.</p>
+      <form method="get" action="{{ url_for('main.index') }}#eventos" class="hero-search" data-motion>
+        <div class="search-shell">
+          <label class="sr-only" for="event-search">Buscar evento, instituição ou local</label>
+          <svg class="search-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none">
+            <circle cx="10.8" cy="10.8" r="6.8" stroke="currentColor" stroke-width="1.8"></circle>
+            <path d="m16 16 4.2 4.2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"></path>
+          </svg>
+          <input id="event-search" type="search" name="q" value="{{ q }}" placeholder="Buscar evento, instituição ou local...">
+          <button class="button button-primary" type="submit">Buscar</button>
+        </div>
+      </form>
+      <div class="filter-chips" role="group" aria-label="Filtros de eventos" data-motion>
+        <button class="filter-chip is-active" type="button" data-event-filter="todos" aria-pressed="true">Todos</button>
+        <button class="filter-chip" type="button" data-event-filter="esta_semana" aria-pressed="false">Esta semana</button>
+        <button class="filter-chip" type="button" data-event-filter="com_vagas" aria-pressed="false">Com vagas</button>
+        <button class="filter-chip" type="button" data-event-filter="ultimas_vagas" aria-pressed="false">Últimas vagas</button>
+      </div>
+      {% if g.user and tem_meus_eventos %}
+      <a class="button button-secondary hero-my-events" href="{{ url_for('main.meus_ingressos') }}">Meus eventos <span aria-hidden="true">→</span></a>
+      {% endif %}
+    </div>
+    <div class="hero-art" aria-hidden="true" data-motion>
+      <div class="hero-ticket">
+        <img src="{{ url_for('static', filename='images/hero-digital-ticket.svg') }}" alt="" width="700" height="512" decoding="async" fetchpriority="high">
+      </div>
+    </div>
+    {% if proximo %}
+    <a class="featured-strip" href="{{ url_for('main.evento', eid=proximo.id) }}" data-motion>
+      <span><small class="featured-strip-meta">Próximo evento</small><strong>{{ proximo.titulo }}</strong><span class="featured-strip-meta">{{ proximo.data_inicio|dt }} · {{ proximo.local }}</span></span>
+      <span class="countdown" data-countdown="{{ proximo.data_inicio|dt_input }}" aria-label="Contagem regressiva">
+        <div><strong data-days>0</strong><span>dias</span></div>
+        <div><strong data-hours>00</strong><span>horas</span></div>
+        <div><strong data-minutes>00</strong><span>minutos</span></div>
+      </span>
+    </a>
+    {% endif %}
+  </section>
+
+  <section class="events-section landing-panel landing-events" id="eventos" aria-labelledby="events-title" data-motion>
+    <header class="landing-section-heading landing-events-heading">
+      <div>
+        <p class="section-kicker">Agenda da comunidade</p>
+        <h2 id="events-title">Descubra o que está acontecendo.</h2>
+        <p>Explore encontros, palestras, congressos e experiências que movimentam a comunidade acadêmica.</p>
+      </div>
+      <a class="button button-secondary landing-explore-link" href="{{ url_for('main.eventos') }}">Explorar todos os eventos <span aria-hidden="true">↗</span></a>
+    </header>
+    <div class="event-toolbar landing-event-toolbar">
+      <span class="landing-results-count" aria-live="polite">
+        <strong data-event-count>{{ eventos|length }}</strong>
+        <span data-event-count-label>{% if eventos|length == 1 %}evento encontrado{% else %}eventos encontrados{% endif %}</span>
+      </span>
+      {% if eventos %}
+      <label class="landing-sort">
+        <span>Ordenar por</span>
+        <select data-event-sort aria-label="Ordenar eventos">
+          <option value="data">Data mais próxima</option>
+          <option value="vagas">Mais vagas</option>
+        </select>
+      </label>
+      {% endif %}
+    </div>
+    {% if eventos %}
+      <div class="event-grid landing-event-grid" data-event-grid>
+        {% for e in eventos %}
+          {% set restantes = [e.limite_vagas - e.inscritos, 0]|max %}
+          {% set ocupacao = [((e.inscritos * 100) // e.limite_vagas), 100]|min %}
+          {% set status_filter = 'ultimas_vagas' if restantes > 0 and restantes <= (e.limite_vagas * 0.2) else ('com_vagas' if restantes > 0 else 'esgotado') %}
+          <article class="event-card landing-event-card{% if loop.first %} event-card-featured{% endif %}" data-motion data-event-card data-status-filter="{{ status_filter }}" data-vagas="{{ restantes }}" data-date="{{ e.data_inicio|dt_input }}" style="--hue: {{ (e.id * 47) % 360 }}">
+            <a class="event-card-cover" href="{{ url_for('main.evento', eid=e.id) }}" aria-label="Ver {{ e.titulo }}">
+              <span class="event-cover-orbit" aria-hidden="true"></span>
+              <span class="event-cover-kicker">ENCONTRO ACADÊMICO</span>
+              <time class="event-card-date" datetime="{{ e.data_inicio|dt_input }}"><strong>{{ e.data_inicio.day }}</strong><span>{{ e.data_inicio.strftime('%b') }}</span></time>
+              <span class="event-cover-arrow" aria-hidden="true">↗</span>
+            </a>
+            <div class="event-card-body">
+              <div class="event-card-topline">
+                <span class="landing-availability{% if restantes == 0 %} is-full{% elif status_filter == 'ultimas_vagas' %} is-limited{% endif %}">
+                  {% if restantes == 0 %}Sem vagas{% elif status_filter == 'ultimas_vagas' %}Últimas vagas{% else %}Vagas disponíveis{% endif %}
+                </span>
+                <span class="event-card-time">{{ e.data_inicio.strftime('%H:%M') }}</span>
+              </div>
+              <h3><a href="{{ url_for('main.evento', eid=e.id) }}">{{ e.titulo }}</a></h3>
+              <p class="event-card-meta">{{ e.data_inicio|dt }} · {{ e.local }}</p>
+              <div class="capacity-track" role="meter" aria-label="Vagas preenchidas" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ ocupacao }}"><span style="width: {{ ocupacao }}%"></span></div>
+              <div class="event-card-bottom">
+                <span>{{ restantes }} vaga(s) disponível(is)</span>
+                <a class="event-card-link" href="{{ url_for('main.evento', eid=e.id) }}">Ver detalhes <span aria-hidden="true">→</span></a>
+              </div>
+            </div>
+          </article>
+        {% endfor %}
+      </div>
+      <div class="landing-filter-empty" data-event-empty hidden>
+        {{ ui.empty_state("Nenhum evento neste filtro", "Escolha outro filtro ou ajuste sua busca.") }}
+      </div>
+    {% else %}
+      {{ ui.empty_state("A agenda está aberta para novos encontros.", "Novos eventos aparecerão aqui quando forem publicados." if not q else "Nenhum evento corresponde à busca atual.") }}
+    {% endif %}
+  </section>
+
+  <section class="process-section landing-panel landing-process" id="recursos" aria-labelledby="process-title" data-motion>
+    <div class="landing-section-heading">
+      <div>
+        <p class="section-kicker">Do primeiro acesso à presença</p>
+        <h2 id="process-title">Participar de um evento nunca foi tão simples.</h2>
+        <p>Do primeiro acesso à confirmação da presença, tudo acontece em um só lugar.</p>
+      </div>
+    </div>
+    <ol class="process-list landing-process-list">
+      <li class="landing-step step-discover" data-motion>
+        <div class="step-visual step-visual-discover" aria-hidden="true">
+          <span class="step-window-dots"><i></i><i></i><i></i></span>
+          <span class="step-search-line"><i></i><b></b></span>
+          <span class="step-event-line"><i></i><b></b><b></b></span>
+          <span class="step-event-line short"><i></i><b></b></span>
+        </div>
+        <span class="process-number">01</span>
+        <h3>Encontre</h3>
+        <p>Descubra eventos acadêmicos disponíveis e encontre aqueles que combinam com seus interesses.</p>
+      </li>
+      <li class="landing-step step-register" data-motion>
+        <div class="step-visual step-visual-register" aria-hidden="true">
+          <span class="step-ticket-shape"><i></i><b></b><em></em></span>
+          <span class="step-confirm-mark">✓</span>
+        </div>
+        <span class="process-number">02</span>
+        <h3>Inscreva-se</h3>
+        <p>Realize sua inscrição e tenha acesso ao ingresso digital emitido para sua participação.</p>
+      </li>
+      <li class="landing-step step-checkin" data-motion>
+        <div class="step-visual step-visual-checkin" aria-hidden="true">
+          <span class="step-scan-frame"><i></i><i></i><i></i><i></i></span>
+          <span class="step-scan-ticket"><i></i><b></b></span>
+        </div>
+        <span class="process-number">03</span>
+        <h3>Participe</h3>
+        <p>Apresente seu QR Code no evento para que a equipe valide sua presença.</p>
+      </li>
+    </ol>
+  </section>
+
+  <section class="landing-ticket-section landing-panel" id="ingressos" aria-labelledby="landing-ticket-title">
+    <div class="landing-ticket-copy" data-motion>
+      <p class="section-kicker">Seu acesso, em um só lugar</p>
+      <h2 id="landing-ticket-title">Seu ingresso. Sua experiência. Tudo digital.</h2>
+      <p>Tenha seu ingresso sempre disponível para consultar e apresentar no momento do evento.</p>
+      <ul class="ticket-benefits">
+        <li>{{ ui.icon('ticket') }}<span>Acesso ao ingresso após a inscrição confirmada.</span></li>
+        <li>{{ ui.icon('calendar') }}<span>Consulta dos dados do evento e do local.</span></li>
+        <li>{{ ui.icon('qr') }}<span>QR Code individual para identificação do ingresso.</span></li>
+        <li>{{ ui.icon('check') }}<span>Validação da presença pela equipe do evento.</span></li>
+      </ul>
+      <a class="button button-primary" href="{{ url_for('main.meus_ingressos') }}">Acessar meus ingressos <span aria-hidden="true">→</span></a>
+    </div>
+    <figure class="ticket-showcase" data-motion>
+      <div class="phone-device" aria-hidden="true">
+        <div class="phone-camera"></div>
+        <div class="phone-screen">
+          <span class="phone-brand">CHECK-IN.EVENTOS</span>
+          <div class="phone-screen-heading"><strong>Ingresso digital</strong><span>DEMONSTRAÇÃO</span></div>
+          <div class="phone-event-card">
+            <span class="phone-event-kicker">EVENTO</span>
+            <strong>Informações do evento</strong>
+            <span>Data e local</span>
+            <div class="demo-qr">
+              <svg viewBox="0 0 52 52" focusable="false">
+                <path d="M3 3h16v16H3zM7 7v8h8V7zM33 3h16v16H33zM37 7v8h8V7zM3 33h16v16H3zM7 37v8h8v-8zM23 3h5v5h-5zM23 11h5v5h-5zM23 23h6v6h-6zM33 23h5v5h-5zM42 23h7v5h-7zM23 33h5v7h-5zM33 33h5v5h-5zM42 33h7v7h-7zM23 44h7v5h-7zM34 42h5v7h-5z" fill="currentColor"/>
+              </svg>
+              <span>QR ILUSTRATIVO · NÃO VÁLIDO</span>
+            </div>
+          </div>
+          <div class="phone-detail-lines"><i></i><i></i><i></i></div>
+        </div>
+      </div>
+      <figcaption>Representação visual. O QR válido é gerado no ingresso após uma inscrição confirmada.</figcaption>
+    </figure>
+  </section>
+
+  <section class="landing-features landing-panel" aria-labelledby="features-title" data-motion>
+    <header class="landing-section-heading">
+      <div>
+        <p class="section-kicker">Uma jornada conectada</p>
+        <h2 id="features-title">Tecnologia que simplifica cada etapa.</h2>
+        <p>Ferramentas para encontrar eventos, participar e organizar a entrada.</p>
+      </div>
+    </header>
+    <div class="feature-mosaic">
+      <article class="feature-card feature-discovery" data-motion>
+        <span class="feature-icon">{{ ui.icon('search') }}</span>
+        <p class="feature-index">01 / DESCOBERTA</p>
+        <h3>Encontre seu próximo evento</h3>
+        <p>Pesquise por título ou local e explore a agenda disponível.</p>
+        <span class="feature-decoration discovery-decoration" aria-hidden="true"><i></i><i></i><i></i></span>
+      </article>
+      <article class="feature-card feature-registration" data-motion>
+        <span class="feature-icon">{{ ui.icon('calendar') }}</span>
+        <p class="feature-index">02 / INSCRIÇÃO</p>
+        <h3>Inscreva-se online</h3>
+        <p>Consulte as condições e confirme sua participação nos eventos com inscrições abertas.</p>
+      </article>
+      <article class="feature-card feature-ticket" data-motion>
+        <span class="feature-icon">{{ ui.icon('ticket') }}</span>
+        <p class="feature-index">03 / INGRESSO</p>
+        <h3>Um ingresso digital pessoal</h3>
+        <p>Acesse seu bilhete e os dados do evento após a confirmação.</p>
+      </article>
+      <article class="feature-card feature-validation" data-motion>
+        <span class="feature-icon">{{ ui.icon('qr') }}</span>
+        <p class="feature-index">04 / PRESENÇA</p>
+        <h3>Check-in por QR Code</h3>
+        <p>A equipe autorizada valida o ingresso e registra a presença.</p>
+      </article>
+      <article class="feature-card feature-management" data-motion>
+        <span class="feature-icon">{{ ui.icon('settings') }}</span>
+        <p class="feature-index">05 / ORGANIZAÇÃO</p>
+        <h3>Gestão de eventos</h3>
+        <p>Organizadores podem criar, atualizar e acompanhar seus eventos.</p>
+      </article>
+      <article class="feature-card feature-participants" data-motion>
+        <span class="feature-icon">{{ ui.icon('people') }}</span>
+        <p class="feature-index">06 / PARTICIPANTES</p>
+        <h3>Inscrições e presenças organizadas</h3>
+        <p>Consulte participantes, pesquise inscrições e acompanhe os registros de entrada.</p>
+      </article>
+    </div>
+  </section>
+
+  <section class="landing-about landing-panel" id="sobre" aria-labelledby="about-title" data-motion>
+    <div class="about-visual" aria-hidden="true">
+      <svg viewBox="0 0 560 390" width="560" height="390" focusable="false">
+        <defs>
+          <linearGradient id="auditorium-light" x1="0" x2="1" y1="0" y2="1">
+            <stop stop-color="#D9F7FF"/>
+            <stop offset="1" stop-color="#75B8FF"/>
+          </linearGradient>
+        </defs>
+        <path d="M54 289 280 72l226 217" fill="none" stroke="#FFFFFF" stroke-opacity=".72" stroke-width="2"/>
+        <path d="M105 286V197l175-123 175 123v89" fill="url(#auditorium-light)" fill-opacity=".72" stroke="#FFFFFF" stroke-width="2"/>
+        <path d="M151 284v-66l129-91 129 91v66M198 285v-45l82-58 82 58v45" fill="none" stroke="#FFFFFF" stroke-opacity=".8" stroke-width="2"/>
+        <path d="M230 284v-35h100v35M80 304h400M120 328h320M160 352h240" fill="none" stroke="#FFFFFF" stroke-opacity=".7" stroke-width="2"/>
+        <circle cx="280" cy="183" r="13" fill="#FFFFFF" fill-opacity=".88"/>
+        <path d="M263 215h34l18 42h-70z" fill="#087BFA" fill-opacity=".78"/>
+        <path d="M213 107h134" stroke="#FFFFFF" stroke-opacity=".72" stroke-width="2" stroke-linecap="round"/>
+        <circle cx="206" cy="107" r="4" fill="#FFFFFF"/>
+        <circle cx="354" cy="107" r="4" fill="#FFFFFF"/>
+      </svg>
+    </div>
+    <div class="about-copy" data-motion>
+      <p class="section-kicker">Sobre a plataforma</p>
+      <h2 id="about-title">Mais conexão, conhecimento e experiências.</h2>
+      <p>O Check-in de Eventos aproxima a comunidade acadêmica das oportunidades de aprendizado, troca de conhecimento e participação em atividades institucionais.</p>
+      <a class="text-link" href="{{ url_for('main.eventos') }}">Conheça os eventos disponíveis <span aria-hidden="true">→</span></a>
+    </div>
+  </section>
+
+  <section class="landing-faq landing-panel" id="perguntas" aria-labelledby="faq-title" data-motion>
+    <header class="landing-section-heading">
+      <div>
+        <p class="section-kicker">Ajuda e orientação</p>
+        <h2 id="faq-title">Tire suas dúvidas.</h2>
+        <p>Saiba como encontrar eventos, acessar seu ingresso e participar do check-in.</p>
+      </div>
+    </header>
+    <div class="faq-list">
+      <details class="faq-item" data-motion>
+        <summary>Como faço para participar de um evento?</summary>
+        <div class="faq-answer"><div><p>Escolha um evento disponível e abra seus detalhes. Se o período de inscrição estiver aberto e houver vagas, siga as opções de inscrição apresentadas naquela página.</p></div></div>
+      </details>
+      <details class="faq-item" data-motion>
+        <summary>Como realizo minha inscrição?</summary>
+        <div class="faq-answer"><div><p>A inscrição é feita na página do evento. Você pode entrar na sua conta ou, quando o formulário estiver disponível, informar seu nome e e-mail. A inscrição é gratuita e sujeita ao período e às vagas do evento.</p></div></div>
+      </details>
+      <details class="faq-item" data-motion>
+        <summary>Onde encontro meu ingresso digital?</summary>
+        <div class="faq-answer"><div><p>Após a confirmação, consulte o ingresso em “Meus ingressos” ou abra o bilhete disponibilizado ao final da inscrição. O ingresso contém os dados do evento e, quando válido, seu QR Code individual.</p></div></div>
+      </details>
+      <details class="faq-item" data-motion>
+        <summary>Como funciona o check-in por QR Code?</summary>
+        <div class="faq-answer"><div><p>Apresente o QR Code do ingresso à equipe do evento. Um organizador ou operador autorizado valida o bilhete; após a validação, a presença fica registrada e o ingresso não pode ser usado novamente.</p></div></div>
+      </details>
+      <details class="faq-item" data-motion>
+        <summary>Posso participar de mais de um evento?</summary>
+        <div class="faq-answer"><div><p>Sim. Cada evento exige uma inscrição própria, respeitando o período de inscrição e a disponibilidade de vagas.</p></div></div>
+      </details>
+      <details class="faq-item" data-motion>
+        <summary>Como o organizador confirma minha presença?</summary>
+        <div class="faq-answer"><div><p>A equipe autorizada usa a área de check-in para validar o QR Code ou código do ingresso. A plataforma registra a entrada vinculada à inscrição.</p></div></div>
+      </details>
+    </div>
+  </section>
+
+  <section class="landing-final-cta" id="cta" aria-labelledby="final-cta-title" data-motion>
+    <div class="final-cta-orbit" aria-hidden="true"></div>
+    <div class="final-cta-copy">
+      <p class="section-kicker">A próxima experiência espera por você</p>
+      <h2 id="final-cta-title">Seu próximo evento começa aqui.</h2>
+      <p>Explore as oportunidades disponíveis e faça parte das experiências que movimentam o ambiente acadêmico.</p>
+    </div>
+    <div class="final-cta-actions">
+      <a class="button button-light" href="{{ url_for('main.eventos') }}">Explorar eventos <span aria-hidden="true">→</span></a>
+      {% if g.user %}
+        <a class="button button-outline-light" href="{{ url_for('main.meus_ingressos') }}">Meus ingressos</a>
+      {% else %}
+        <a class="button button-outline-light" href="{{ url_for('main.index') }}#recursos">Como funciona</a>
+      {% endif %}
+    </div>
+  </section>
+</div>
+{% endblock %}

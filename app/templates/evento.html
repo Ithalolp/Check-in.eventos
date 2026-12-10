@@ -1,0 +1,162 @@
+{% extends "base_public.html" %}
+{% import "components/macros.html" as ui %}
+{% block title %}{{ ev.titulo }}{% endblock %}
+{% block main_class %} event-main{% endblock %}
+{% block content %}
+<div class="event-page">
+  <a class="text-link event-back-button" href="{{ url_for('main.eventos') }}">← Voltar à agenda</a>
+  <section class="event-detail-cover" style="--hue: {{ (ev.id * 47) % 360 }}" data-motion>
+    <p class="section-kicker">EVENTO / {{ ev.status|upper }}</p>
+    <h1>{{ ev.titulo }}</h1>
+    <span class="countdown" data-countdown="{{ ev.data_inicio|dt_input }}" aria-label="Contagem regressiva">
+      <div><strong data-days>0</strong><span>dias</span></div>
+      <div><strong data-hours>00</strong><span>horas</span></div>
+      <div><strong data-minutes>00</strong><span>minutos</span></div>
+    </span>
+  </section>
+  <div class="event-layout">
+    <div class="event-content-column">
+      <section class="event-about">
+        <p>{{ ev.descricao or 'Este evento ainda não possui uma descrição.' }}</p>
+        <div class="acoes event-detail-actions">
+          <button class="button button-secondary" type="button" data-share-event data-share-title="{{ ev.titulo }}">Compartilhar</button>
+          <a class="button button-secondary" href="{{ url_for('main.evento_ics', eid=ev.id) }}">Adicionar ao calendário</a>
+        </div>
+      </section>
+
+      <dl class="event-facts" aria-label="Informações do evento">
+        <div class="event-fact">
+          <dt>Quando</dt>
+          <dd><time class="mono" datetime="{{ ev.data_inicio|dt_input }}">{{ ev.data_inicio|dt }}</time><br>até <time class="mono" datetime="{{ ev.data_fim|dt_input }}">{{ ev.data_fim|dt }}</time></dd>
+        </div>
+        <div class="event-fact">
+          <dt>Local</dt>
+          <dd class="mono">{{ ev.local }}</dd>
+        </div>
+        <div class="event-fact">
+          <dt>Inscrições</dt>
+          <dd><span class="mono">{{ ev.inicio_inscricao|dt }}</span><br>até <span class="mono">{{ ev.fim_inscricao|dt }}</span></dd>
+        </div>
+        <div class="event-fact">
+          <dt>Vagas restantes</dt>
+          <dd class="mono">{{ [ev.limite_vagas - inscritos, 0]|max }} / {{ ev.limite_vagas }}</dd>
+        </div>
+        {% if ev.carga_horaria %}
+        <div class="event-fact">
+          <dt>Carga horária</dt>
+          <dd class="mono">{{ ev.carga_horaria }} {% if ev.carga_horaria == 1 %}hora{% else %}horas{% endif %}</dd>
+        </div>
+        {% endif %}
+      </dl>
+      {% if resumo %}
+      <section class="event-summary" aria-labelledby="event-summary-title">
+        <p class="section-kicker">EVENTO ENCERRADO</p>
+        <h2 id="event-summary-title">Resumo final</h2>
+        <dl class="event-summary-list">
+          <div><dt>Inscritos</dt><dd class="mono">{{ resumo.inscritos }}</dd></div>
+          <div><dt>Presentes</dt><dd class="mono">{{ resumo.presentes }}</dd></div>
+          <div><dt>Ausentes</dt><dd class="mono">{{ resumo.ausentes }}</dd></div>
+          <div><dt>Taxa de presença</dt><dd class="mono">{{ resumo.taxa_presenca }}%</dd></div>
+        </dl>
+        {% if eh_org %}<a class="btn sec" href="{{ url_for('main.relatorio', eid=ev.id) }}">Exportar CSV</a>{% endif %}
+      </section>
+      {% endif %}
+    </div>
+
+    <aside class="event-sidebar" aria-label="Inscrição e gestão">
+      <section class="event-registration-card" id="inscricao" aria-labelledby="event-registration-title">
+        <p class="section-kicker">BILHETE / INSCRIÇÃO</p>
+        <h2 id="event-registration-title">
+          {% if minha and minha.status == 'confirmada' %}Sua vaga está confirmada{% else %}Reserve sua vaga{% endif %}
+        </h2>
+        <p class="event-seat-count mono">{{ inscritos }} de {{ ev.limite_vagas }} inscritos</p>
+        {% set ocupacao = [((inscritos * 100) // ev.limite_vagas), 100]|min %}
+        <div class="event-seat-progress" role="meter" aria-label="Vagas preenchidas" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ ocupacao }}">
+          <span style="width: {{ ocupacao }}%"></span>
+        </div>
+
+        <div class="event-registration-action">
+          {% if not g.user %}
+            {% if motivo %}<p class="event-registration-notice">{{ motivo }}</p>{% else %}
+            <p>Informe seus dados para receber o bilhete.</p>
+            <form method="post" action="{{ url_for('main.inscrever_direto', eid=ev.id) }}" class="event-direct-form" autocomplete="off">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+              <label>Nome completo<input name="nome" required minlength="3" maxlength="120" autocomplete="off"></label>
+              <label>E-mail<input name="email" type="email" required maxlength="150" autocomplete="off"></label>
+              <label>Matrícula<input name="matricula" required maxlength="30" autocomplete="off"></label>
+              <label>Curso (opcional)<input name="curso" maxlength="120" autocomplete="off"></label>
+              <div aria-hidden="true" class="honeypot"><label>Não preencher<input name="website" tabindex="-1" autocomplete="off"></label></div>
+              <button class="btn" type="submit">Inscrever-me</button>
+            </form>{% endif %}
+            <a class="event-login-link" href="{{ url_for('main.login') }}">Já tenho uma conta</a>
+          {% elif minha and minha.status == 'confirmada' %}
+            <p class="event-confirmed-message">Você está inscrito neste evento.</p>
+            <a class="btn" href="{{ url_for('main.ingresso', iid=minha.ingresso_id) }}">Abrir meu bilhete</a>
+          {% elif motivo %}
+            <p class="event-registration-notice">{{ motivo }}</p>
+          {% else %}
+            <p>Inscrição vinculada a <strong>{{ g.user.nome }}</strong> · {{ g.user.email }}</p>
+            <form method="post" action="{{ url_for('main.inscrever', eid=ev.id) }}" class="event-direct-form" autocomplete="off">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+              <label>Matrícula<input name="matricula" value="{{ g.user.matricula or '' }}" required maxlength="30" autocomplete="off"></label>
+              <label>Curso (opcional)<input name="curso" value="{{ g.user.curso or '' }}" maxlength="120" autocomplete="off"></label>
+              <button class="btn" type="submit">Inscrever-me</button>
+            </form>
+          {% endif %}
+        </div>
+      </section>
+
+      {% if eh_org or eh_op %}
+      <section class="event-management-card" aria-labelledby="event-management-title">
+        <p class="section-kicker">ÁREA DA EQUIPE</p>
+        <h2 id="event-management-title">Gestão do evento</h2>
+        <div class="event-management-actions">
+          {% if mostrar_admin %}<a class="button button-secondary" href="{{ url_for('main.admin') }}">Voltar ao admin</a>{% endif %}
+          {% if eh_op %}<a class="btn sec" href="{{ url_for('main.checkin', eid=ev.id) }}">Abrir check-in</a>{% endif %}
+          {% if eh_org %}
+            <a class="btn sec" href="{{ url_for('main.dashboard', eid=ev.id) }}">Dashboard</a>
+            <a class="btn sec" href="{{ url_for('main.participantes', eid=ev.id) }}">Participantes</a>
+            <a class="btn sec" href="{{ url_for('main.operadores', eid=ev.id) }}">Operadores</a>
+            {% if ev.status == 'aberto' %}
+              <a class="btn sec" href="{{ url_for('main.evento_editar', eid=ev.id) }}">Editar evento</a>
+              <form method="post" action="{{ url_for('main.evento_encerrar', eid=ev.id) }}" onsubmit="return confirm('Encerrar o evento?')">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="btn sec" type="submit">Encerrar evento</button>
+              </form>
+              <form method="post" action="{{ url_for('main.evento_cancelar', eid=ev.id) }}" onsubmit="return confirm('Cancelar o evento? Todos os ingressos serão invalidados.')">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="btn perigo" type="submit">Cancelar evento</button>
+              </form>
+            {% endif %}
+          {% endif %}
+        </div>
+      </section>
+      {% endif %}
+    </aside>
+  </div>
+  <div class="event-mobile-action">
+    {% if minha and minha.status == 'confirmada' %}
+      <a class="btn" href="{{ url_for('main.ingresso', iid=minha.ingresso_id) }}">Abrir meu bilhete</a>
+    {% else %}
+      <a class="btn" href="#inscricao">{% if motivo %}Ver informações{% else %}Inscrever-me{% endif %}</a>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script type="module">
+  const shareButton = document.querySelector("[data-share-event]");
+  shareButton?.addEventListener("click", async () => {
+    const data = { title: shareButton.dataset.shareTitle, url: location.href };
+    try {
+      if (navigator.share) await navigator.share(data);
+      else if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(location.href);
+        shareButton.textContent = "Link copiado";
+      } else {
+        shareButton.textContent = "Compartilhamento indisponível";
+      }
+    } catch (error) {
+      if (error.name !== "AbortError") shareButton.textContent = "Não foi possível compartilhar";
+    }
+  });
+</script>
+{% endblock %}

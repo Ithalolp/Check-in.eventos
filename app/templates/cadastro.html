@@ -1,0 +1,21 @@
+{% extends "base_public.html" %}
+{% block title %}Criar conta{% endblock %}
+{% block main_class %} auth-main{% endblock %}
+{% block content %}
+<section class="auth-intro" aria-labelledby="auth-intro-title">
+  <p class="auth-kicker">CHECK-IN.EVENTOS / COMUNIDADE</p>
+  <h1>Boas ideias merecem bons encontros.</h1>
+  <p>Crie sua conta para descobrir eventos e manter seus ingressos sempre à mão.</p>
+</section>
+<section class="auth-panel" aria-labelledby="auth-form-title">
+  <p class="auth-panel-kicker">FAÇA PARTE</p>
+  <h2 id="auth-form-title">Criar conta</h2>
+  <form method="post" class="form estreito">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <label>Nome completo <input name="nome" required minlength="3" maxlength="120" autocomplete="name" value="{{ request.form.nome }}"></label>
+    <label>E-mail <input type="email" name="email" required maxlength="150" autocomplete="email" value="{{ request.form.email }}"></label>
+    <label>Senha (mínimo 8 caracteres) <input type="password" name="senha" required minlength="8" autocomplete="new-password"></label>
+    <button class="btn">Criar conta</button>
+  </form>
+</section>
+{% endblock %}

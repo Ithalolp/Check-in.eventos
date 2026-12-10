@@ -1,0 +1,26 @@
+:root {
+  color-scheme: light;
+  --color-background: #F5F7FC;
+  --color-surface: #FFFFFF;
+  --color-surface-secondary: #ECEFF8;
+  --color-border: #DCE1EF;
+  --color-text: #0E1424;
+  --color-text-muted: #55607A;
+  --color-primary: #3355FF;
+  --color-link: #2440D6;
+  --color-secondary: #7A5CFF;
+  --color-accent: #FFB703;
+  --color-ok: #16A34A;
+  --color-danger: #DC2626;
+  --color-white: #FFFFFF;
+  --shadow-soft: 0 14px 40px rgba(38, 52, 96, 0.10), 0 3px 12px rgba(38, 52, 96, 0.05);
+  --shadow-card: 0 8px 24px rgba(38, 52, 96, 0.08), 0 2px 6px rgba(38, 52, 96, 0.04);
+  --ease-fluid: cubic-bezier(.22, 1, .36, 1);
+  --font-display: "Sora", sans-serif;
+  --font-text: "Manrope", sans-serif;
+  --radius-card: 16px;
+  --radius-control: 12px;
+  --header-height: 72px;
+}
+
+@view-transition { navigation: auto; }

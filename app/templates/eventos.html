@@ -1,0 +1,99 @@
+{% extends "base_public.html" %}
+{% import "components/macros.html" as ui %}
+{% block title %}Eventos acadêmicos | Check-in de Eventos{% endblock %}
+{% block body_class %}events-directory-body{% endblock %}
+{% block main_class %} events-directory-main{% endblock %}
+{% block content %}
+<div class="events-directory-page">
+  <section class="events-directory-hero" aria-labelledby="events-directory-title">
+    <div class="events-directory-hero-copy">
+      <p class="section-kicker">AGENDA ACADÊMICA</p>
+      <h1 id="events-directory-title">Encontre seu próximo evento.</h1>
+      <p>Explore encontros, palestras e experiências da comunidade acadêmica. Sua próxima ideia pode começar aqui.</p>
+      <form method="get" action="{{ url_for('main.eventos') }}" class="events-directory-search">
+        <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none">
+          <circle cx="10.8" cy="10.8" r="6.8" stroke="currentColor" stroke-width="1.8"></circle>
+          <path d="m16 16 4.2 4.2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"></path>
+        </svg>
+        <label class="sr-only" for="directory-search">Buscar evento, instituição ou local</label>
+        <input id="directory-search" type="search" name="q" value="{{ q }}" placeholder="Buscar evento, instituição ou local...">
+        <button class="button button-primary" type="submit">Buscar eventos</button>
+      </form>
+    </div>
+    <span class="events-directory-orbit" aria-hidden="true"></span>
+  </section>
+
+  <section class="events-directory-list" aria-labelledby="events-directory-list-title">
+    <header class="events-directory-heading">
+      <div>
+        <p class="section-kicker">DESCUBRA E PARTICIPE</p>
+        <h2 id="events-directory-list-title">Todos os eventos</h2>
+        <p>Escolha um encontro e consulte as informações para participar.</p>
+      </div>
+      <a class="button button-secondary" href="{{ url_for('main.index') }}">Voltar ao início</a>
+    </header>
+
+    <div class="events-directory-controls">
+      <div class="filter-chips events-directory-filters" role="group" aria-label="Filtrar eventos">
+        <button class="filter-chip is-active" type="button" data-event-filter="todos" aria-pressed="true">Todos</button>
+        <button class="filter-chip" type="button" data-event-filter="esta_semana" aria-pressed="false">Esta semana</button>
+        <button class="filter-chip" type="button" data-event-filter="com_vagas" aria-pressed="false">Com vagas</button>
+        <button class="filter-chip" type="button" data-event-filter="ultimas_vagas" aria-pressed="false">Últimas vagas</button>
+      </div>
+      <div class="event-toolbar landing-event-toolbar events-directory-toolbar">
+        <span class="landing-results-count" aria-live="polite">
+          <strong data-event-count>{{ eventos|length }}</strong>
+          <span data-event-count-label>{% if eventos|length == 1 %}evento encontrado{% else %}eventos encontrados{% endif %}</span>
+        </span>
+        {% if eventos %}
+        <label class="landing-sort">
+          <span>Ordenar por</span>
+          <select data-event-sort aria-label="Ordenar eventos">
+            <option value="data">Data mais próxima</option>
+            <option value="vagas">Mais vagas</option>
+          </select>
+        </label>
+        {% endif %}
+      </div>
+    </div>
+
+    {% if eventos %}
+    <div class="event-grid landing-event-grid events-directory-grid" data-event-grid>
+      {% for e in eventos %}
+        {% set restantes = [e.limite_vagas - e.inscritos, 0]|max %}
+        {% set ocupacao = [((e.inscritos * 100) // e.limite_vagas), 100]|min %}
+        {% set status_filter = 'ultimas_vagas' if restantes > 0 and restantes <= (e.limite_vagas * 0.2) else ('com_vagas' if restantes > 0 else 'esgotado') %}
+        <article class="event-card landing-event-card events-directory-card" data-event-card data-status-filter="{{ status_filter }}" data-vagas="{{ restantes }}" data-date="{{ e.data_inicio|dt_input }}" style="--hue: {{ (e.id * 47) % 360 }}">
+          <a class="event-card-cover" href="{{ url_for('main.evento', eid=e.id) }}" aria-label="Ver {{ e.titulo }}">
+            <span class="event-cover-orbit" aria-hidden="true"></span>
+            <span class="event-cover-kicker">ENCONTRO ACADÊMICO</span>
+            <time class="event-card-date" datetime="{{ e.data_inicio|dt_input }}"><strong>{{ e.data_inicio.day }}</strong><span>{{ e.data_inicio.strftime('%b') }}</span></time>
+            <span class="event-cover-arrow" aria-hidden="true">↗</span>
+          </a>
+          <div class="event-card-body">
+            <div class="event-card-topline">
+              <span class="landing-availability{% if restantes == 0 %} is-full{% elif status_filter == 'ultimas_vagas' %} is-limited{% endif %}">
+                {% if restantes == 0 %}Sem vagas{% elif status_filter == 'ultimas_vagas' %}Últimas vagas{% else %}Vagas disponíveis{% endif %}
+              </span>
+              <span class="event-card-time">{{ e.data_inicio.strftime('%H:%M') }}</span>
+            </div>
+            <h3><a href="{{ url_for('main.evento', eid=e.id) }}">{{ e.titulo }}</a></h3>
+            <p class="event-card-meta">{{ e.data_inicio|dt }} · {{ e.local }}</p>
+            <div class="capacity-track" role="meter" aria-label="Vagas preenchidas" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ ocupacao }}"><span style="width: {{ ocupacao }}%"></span></div>
+            <div class="event-card-bottom">
+              <span>{{ restantes }} vaga(s) disponível(is)</span>
+              <a class="event-card-link" href="{{ url_for('main.evento', eid=e.id) }}">Ver detalhes <span aria-hidden="true">→</span></a>
+            </div>
+          </div>
+        </article>
+      {% endfor %}
+    </div>
+    <div class="landing-filter-empty" data-event-empty hidden>
+      {{ ui.empty_state("Nenhum evento neste filtro", "Escolha outro filtro ou ajuste sua busca.") }}
+    </div>
+    {% else %}
+      {{ ui.empty_state("Nenhum evento encontrado", "Tente outra busca ou volte em breve para conferir novos encontros.") }}
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

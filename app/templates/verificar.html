@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Verificar comprovante{% endblock %}
+{% block content %}
+<section class="verification-page" aria-labelledby="verification-title">
+  <p class="section-kicker">CHECK-IN.EVENTOS / VERIFICAÇÃO</p>
+  <h1 id="verification-title">Verificar comprovante</h1>
+  <form method="get" action="{{ url_for('main.verificar') }}" class="form verification-form">
+    <label for="codigo">Código de verificação</label>
+    <input id="codigo" name="codigo" required autocomplete="off">
+    <button class="btn" type="submit">Verificar</button>
+  </form>
+  {% if enviado %}
+    {% if resultado %}
+    <section class="verification-result" aria-live="polite">
+      <h2>Comprovante válido</h2>
+      <dl>
+        <div><dt>Participante</dt><dd>{{ resultado.nome }}</dd></div>
+        <div><dt>Evento</dt><dd>{{ resultado.evento }}</dd></div>
+        <div><dt>Data da entrada</dt><dd class="mono">{{ resultado.data_entrada }}</dd></div>
+      </dl>
+    </section>
+    {% else %}
+    <p class="verification-invalid" role="status">Não foi possível validar este comprovante.</p>
+    {% endif %}
+  {% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block title %}Bilhete — {{ ing.titulo }}{% endblock %}
+{% block main_class %} ticket-main{% endblock %}
+{% block content %}
+{% set ticket_status = 'valid' if ing.status == 'valido' else ('used' if ing.status == 'utilizado' else 'cancelled') %}
+<article class="ticket ticket-{{ ticket_status }}" aria-label="Bilhete de {{ ing.nome }}">
+  {% if ing.status == 'utilizado' %}<span class="ticket-stamp" aria-label="Utilizado">UTILIZADO</span>
+  {% elif ing.status != 'valido' %}<span class="ticket-stamp" aria-label="Cancelado">CANCELADO</span>{% endif %}
+  <div class="ticket-main-part">
+    <p class="section-kicker">CHECK-IN DE EVENTOS / BILHETE</p>
+    <h1>{{ ing.titulo }}</h1>
+    <p class="ticket-date mono">{{ ing.data_inicio|dt }}</p>
+    <p class="ticket-place">{{ ing.local }}</p>
+    <div class="ticket-holder">
+      <span>PARTICIPANTE</span>
+      <strong>{{ ing.nome }}</strong>
+    </div>
+    {% if ing.status == 'valido' %}
+      <div class="ticket-qr">
+        <img src="{{ qr_data if public else url_for('main.ingresso_qr', iid=ing.id) }}" width="260" height="260" alt="QR Code do ingresso">
+      </div>
+      <p class="ticket-instruction">Apresente o QR Code na entrada. Este bilhete é pessoal e vale para um único acesso.</p>
+      <div class="ticket-actions">
+        <button class="btn sec" type="button" id="copiar-link">Copiar link</button>
+        <button class="btn sec" type="button" id="compartilhar">Compartilhar</button>
+      </div>
+      <p class="ticket-warning">Quem tiver este link poderá usar o ingresso.</p>
+    {% elif ing.status == 'utilizado' %}
+      <p class="ticket-state">Entrada registrada. Este bilhete já foi utilizado.</p>
+      <p class="ticket-instruction"><a href="{{ comprovante_url }}">Abrir comprovante de presença</a></p>
+    {% else %}
+      <p class="ticket-state">Este bilhete foi cancelado e não permite entrada.</p>
+    {% endif %}
+  </div>
+  <aside class="ticket-stub" aria-label="Código do bilhete">
+    <span class="stub-label">CÓDIGO DO BILHETE</span>
+    <strong class="stub-code mono">{{ ing.codigo_curto[:4] }}-{{ ing.codigo_curto[4:] }}</strong>
+  </aside>
+</article>
+{% if not public %}<p class="ticket-back"><a class="text-link" href="{{ url_for('main.meus_ingressos') }}">← Meus bilhetes</a></p>{% endif %}
+{% endblock %}
+{% block scripts %}
+<script>
+const ticketUrl = location.href;
+async function copyTicketLink(button) {
+  try {
+    if (!navigator.clipboard?.writeText) throw new Error("Clipboard API indisponível");
+    await navigator.clipboard.writeText(ticketUrl);
+    button.textContent = "Link copiado";
+  } catch {
+    button.textContent = "Não foi possível copiar";
+  }
+}
+document.getElementById("copiar-link")?.addEventListener("click", event => copyTicketLink(event.currentTarget));
+document.getElementById("compartilhar")?.addEventListener("click", async event => {
+  const button = event.currentTarget;
+  try {
+    if (navigator.share) await navigator.share({ title: document.title, url: ticketUrl });
+    else await copyTicketLink(button);
+  } catch (error) {
+    if (error.name !== "AbortError") button.textContent = "Não foi possível compartilhar";
+  }
+});
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+  navigator.serviceWorker.register('/sw.js', {scope: '/'}).then(() => navigator.serviceWorker.ready).then(reg => {
+    reg.active?.postMessage({type: 'CACHE_TICKET', url: location.href});
+  });
+}
+</script>
+{% endblock %}

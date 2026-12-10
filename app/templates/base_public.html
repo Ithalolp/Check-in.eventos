@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#F5F7FC">
+  <title>{% block title %}Check-in de Eventos{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Manrope:wght@400;500;600&family=Sora:wght@600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/tokens.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/base.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/layout.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/components.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/pages.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/animations.css') }}">
+</head>
+<body class="{% block body_class %}{% endblock %}">
+  <header class="public-header" data-site-header>
+    <a class="brand" href="{{ url_for('main.index') }}" aria-label="Check-in de Eventos, início">
+      <span class="brand-mark" aria-hidden="true"></span>
+      <span>Check-in<span>.eventos</span></span>
+    </a>
+    <button class="nav-toggle" type="button" aria-controls="main-nav" aria-expanded="false" aria-label="Abrir menu">
+      <span></span><span></span>
+    </button>
+    <nav id="main-nav" class="public-nav" aria-label="Navegação principal">
+      <a href="{{ url_for('main.eventos') }}">Eventos</a>
+      {% if g.user %}
+        <a href="{{ url_for('main.meus_ingressos') }}">Meus ingressos</a>
+        {% if mostrar_admin %}<a href="{{ url_for('main.admin') }}">Admin</a>{% endif %}
+        {% if mostrar_painel %}<a href="{{ url_for('main.painel') }}">Painel</a>{% endif %}
+        <a href="{{ url_for('main.notificacoes') }}">Avisos{% if nao_lidas %}<span class="badge">{{ nao_lidas }}</span>{% endif %}</a>
+        <form method="post" action="{{ url_for('main.logout') }}" class="inline-form">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <button class="link-button" type="submit">Sair ({{ g.user.nome.split()[0] }})</button>
+        </form>
+      {% elif request.endpoint != 'main.index' %}
+        <a href="{{ url_for('main.login') }}">Entrar</a>
+        <a class="button button-primary button-small" href="{{ url_for('main.cadastro') }}">Criar conta</a>
+      {% endif %}
+    </nav>
+  </header>
+
+  <main class="public-main {% block main_class %}{% endblock %}">
+    {% with msgs = get_flashed_messages(with_categories=true) %}
+      {% if msgs %}
+        <div class="flash-region" aria-label="Mensagens">
+          {% for cat, m in msgs %}
+            <div class="toast toast-{{ 'error' if cat == 'erro' else 'success' }}" role="status">
+              <span>{{ m }}</span>
+              <button type="button" aria-label="Fechar mensagem" data-toast-close>Fechar</button>
+            </div>
+          {% endfor %}
+        </div>
+      {% endif %}
+    {% endwith %}
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="public-footer{% if request.endpoint == 'main.index' %} landing-footer{% endif %}">
+    {% if request.endpoint == 'main.index' %}
+      <div class="footer-grid landing-footer-grid{% if not g.user %} landing-footer-grid-guest{% endif %}">
+        <div class="landing-footer-brand">
+          <a class="brand" href="{{ url_for('main.index') }}"><span class="brand-mark" aria-hidden="true"></span><span>Check-in<span>.eventos</span></span></a>
+          <p>Eventos acadêmicos, inscrições e presença em um só lugar.</p>
+        </div>
+        <nav aria-label="Explore a plataforma">
+          <strong>Explore</strong>
+          <a href="{{ url_for('main.eventos') }}">Eventos</a>
+          <a href="{{ url_for('main.index') }}#recursos">Como funciona</a>
+          <a href="{{ url_for('main.index') }}#perguntas">Perguntas frequentes</a>
+        </nav>
+        {% if g.user %}
+        <nav aria-label="Acesse sua conta">
+          <strong>Sua conta</strong>
+          <a href="{{ url_for('main.meus_ingressos') }}">Meus ingressos</a>
+          {% if mostrar_admin %}<a href="{{ url_for('main.admin') }}">Admin</a>{% endif %}
+          {% if mostrar_painel %}<a href="{{ url_for('main.painel') }}">Painel do organizador</a>{% endif %}
+        </nav>
+        {% elif request.endpoint != 'main.index' %}
+        <nav aria-label="Acesse sua conta">
+          <strong>Sua conta</strong>
+          <a href="{{ url_for('main.login') }}">Entrar</a>
+          <a href="{{ url_for('main.cadastro') }}">Criar conta</a>
+        </nav>
+        {% endif %}
+        <nav aria-label="Sobre a plataforma">
+          <strong>Plataforma</strong>
+          <a href="{{ url_for('main.index') }}#sobre">Sobre o Check-in</a>
+          <a href="{{ url_for('main.index') }}#ingressos">Ingressos digitais</a>
+        </nav>
+      </div>
+      <div class="footer-bottom"><span>© Check-in de Eventos</span><span>Uma plataforma para a comunidade acadêmica.</span></div>
+    {% else %}
+      <div class="footer-grid">
+        <div>
+          <a class="brand" href="{{ url_for('main.index') }}"><span class="brand-mark" aria-hidden="true"></span><span>Check-in<span>.eventos</span></span></a>
+          <p>Descubra encontros, organize participações e agilize o credenciamento.</p>
+        </div>
+        <nav aria-label="Links do rodapé">
+          <strong>Explore</strong>
+          <a href="{{ url_for('main.eventos') }}">Eventos</a>
+          <a href="{{ url_for('main.index') }}#recursos">Como funciona</a>
+          <a href="{{ url_for('main.index') }}#sobre">Sobre</a>
+        </nav>
+        <nav aria-label="Links de acesso">
+          <strong>Acesso</strong>
+          {% if g.user %}
+            <a href="{{ url_for('main.meus_ingressos') }}">Meus ingressos</a>
+            {% if mostrar_painel %}<a href="{{ url_for('main.painel') }}">Painel</a>{% endif %}
+          {% else %}
+            <a href="{{ url_for('main.login') }}">Entrar</a>
+            <a href="{{ url_for('main.cadastro') }}">Criar conta</a>
+          {% endif %}
+        </nav>
+      </div>
+      <div class="footer-bottom"><span>© Check-in de Eventos</span><span>Projeto acadêmico · Equipe 08</span></div>
+    {% endif %}
+  </footer>
+  <script type="module" src="{{ url_for('static', filename='js/motion.js') }}"></script>
+  <script type="module" src="{{ url_for('static', filename='js/counters.js') }}"></script>
+  <script type="module" src="{{ url_for('static', filename='js/toast.js') }}"></script>
+  <script type="module" src="{{ url_for('static', filename='js/events-filter.js') }}"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Operadores{% endblock %}
+{% block content %}
+<h1>Operadores de check-in — {{ ev.titulo }}</h1>
+<form method="post" class="busca">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <label for="operator-email">E-mail do operador</label>
+  <input id="operator-email" type="email" name="email" required placeholder="E-mail de um usuário já cadastrado">
+  <button class="btn">Autorizar</button>
+</form>
+<div class="lista">{% for o in itens %}
+  <div class="item"><strong>{{ o.nome }}</strong><span>{{ o.email }} · desde {{ o.data_autorizacao|dt }}</span>
+  <form method="post" action="{{ url_for('main.operador_remover', eid=ev.id, uid=o.id) }}" class="inline">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="btn pequeno perigo">Remover</button></form></div>
+{% else %}<p class="vazio">Nenhum operador autorizado além de você.</p>{% endfor %}</div>
+<p><a href="{{ url_for('main.evento', eid=ev.id) }}">← Voltar ao evento</a></p>
+{% endblock %}

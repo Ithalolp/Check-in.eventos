@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Comprovante de presença — {{ comp.evento }}{% endblock %}
+{% block content %}
+<article class="comprovante">
+  <p class="section-kicker">CHECK-IN.EVENTOS / PRESENÇA</p>
+  <h1>Comprovante de presença</h1>
+  <dl class="comprovante-fatos">
+    <div><dt>Participante</dt><dd>{{ comp.nome }}</dd></div>
+    <div><dt>Evento</dt><dd>{{ comp.evento }}</dd></div>
+    <div><dt>Local</dt><dd>{{ comp.local }}</dd></div>
+    <div><dt>Data da entrada</dt><dd class="mono">{{ comp.data_entrada }}</dd></div>
+    <div><dt>Hora da entrada</dt><dd class="mono">{{ comp.hora_entrada }}</dd></div>
+    {% if comp.carga_horaria %}
+    <div><dt>Carga horária</dt><dd class="mono">{{ comp.carga_horaria }} {% if comp.carga_horaria == 1 %}hora{% else %}horas{% endif %}</dd></div>
+    {% endif %}
+  </dl>
+  <p class="comprovante-aviso">Comprovante de presença emitido pelo sistema Check-in.eventos. Não substitui certificado institucional.</p>
+  <p class="comprovante-codigo">Código de verificação <strong class="mono">{{ comp.codigo }}</strong></p>
+  <p><a href="{{ url_for('main.verificar_codigo', codigo=comp.codigo) }}">Verificar este comprovante</a></p>
+  <div class="acoes print-actions">
+    <button class="btn" type="button" onclick="window.print()">Imprimir / salvar em PDF</button>
+    <a class="text-link" href="{{ url_for('main.ingresso_publico', token=comp.ticket_token) }}">Voltar ao bilhete</a>
+  </div>
+</article>
+{% endblock %}

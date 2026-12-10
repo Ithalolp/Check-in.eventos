@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Avisos{% endblock %}
+{% block content %}
+<h1>Avisos</h1>
+{% if not itens %}<p class="vazio">Nenhuma notificação.</p>{% endif %}
+<div class="lista">{% for n in itens %}
+  <div class="item {{ 'nova' if n.status == 'nao_lida' }}"><span>{{ n.mensagem }}</span>
+    {% if n.tipo == 'comprovante_disponivel' and n.comprovante_token %}
+      <a class="btn sec pequeno" href="{{ url_for('main.comprovante_publico', token=n.comprovante_token) }}">Abrir comprovante</a>
+    {% endif %}
+    <span class="meta">{{ n.data_criacao|dt }}</span></div>
+{% endfor %}</div>
+{% endblock %}

@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block title %}Check-in — {{ ev.titulo }}{% endblock %}
+{% block main_class %} checkin-main{% endblock %}
+{% block content %}
+<header class="checkin-heading">
+  <p class="section-kicker">OPERAÇÃO DE PORTA</p>
+  <h1>Check-in</h1>
+  <p class="checkin-event-title">{{ ev.titulo }}</p>
+  <p class="checkin-counter mono" id="checkin-counter" data-url="{{ url_for('main.checkin_contagem', eid=ev.id) }}" aria-live="polite">Entraram — de —</p>
+</header>
+{% if ev.status != 'aberto' %}<div class="aviso erro">Este evento está {{ ev.status }}; entradas não serão aceitas.</div>{% endif %}
+
+<section class="checkin-reader" aria-labelledby="reader-title">
+  <h2 id="reader-title">Leia o bilhete</h2>
+  <video id="video" playsinline muted></video>
+  <div class="acoes">
+    <button class="btn" id="iniciar" type="button">Ativar câmera</button>
+    <button class="btn sec" id="parar" type="button" hidden>Parar câmera</button>
+  </div>
+  <p class="meta">A câmera funciona em HTTPS ou em localhost.</p>
+  <form id="form-token" class="checkin-code-form">
+    <label for="token">Ou informe o código curto / QR</label>
+    <div class="search-controls">
+      <input id="token" placeholder="XXXX-XXXX" autocomplete="off" aria-label="QR ou código curto do ingresso">
+      <button class="btn sec" type="submit">Validar</button>
+    </div>
+  </form>
+  <div id="resultado" class="resultado" role="status" aria-live="assertive" hidden>
+    <p class="result-label" id="result-label"></p>
+    <strong class="result-name" id="result-name"></strong>
+    <time class="mono result-time" id="result-time"></time>
+  </div>
+</section>
+
+<section class="caixa checkin-manual">
+  <h2>Busca manual</h2>
+  <form method="get" class="busca">
+    <label for="participant-search">Buscar por nome ou e-mail</label>
+    <div class="search-controls">
+      <input id="participant-search" type="search" name="q" value="{{ q }}" placeholder="Nome ou e-mail">
+      <button class="btn sec" type="submit">Buscar</button>
+    </div>
+  </form>
+  {% if q %}
+  <div class="lista">{% for p in itens %}
+    <div class="item"><strong>{{ p.nome }}</strong><span>{{ p.email }}</span>
+    {% if p.status == 'confirmada' and p.ingresso_status == 'valido' %}
+      <form method="post" action="{{ url_for('main.checkin_manual', eid=ev.id) }}" class="inline">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <input type="hidden" name="ingresso_id" value="{{ p.ingresso_id }}"><input type="hidden" name="q" value="{{ q }}">
+        <button class="btn pequeno" type="submit">Registrar entrada</button></form>
+    {% elif p.ingresso_status == 'utilizado' %}<span class="selo encerrado">já entrou {{ p.data_hora|dt }}</span>
+    {% else %}<span class="selo cancelado">ingresso cancelado</span>{% endif %}</div>
+  {% else %}<p class="vazio">Ninguém encontrado.</p>{% endfor %}</div>
+  {% endif %}
+</section>
+<p><a class="text-link" href="{{ url_for('main.evento', eid=ev.id) }}">← Voltar ao evento</a></p>
+{% endblock %}
+{% block scripts %}
+<script src="https://unpkg.com/@zxing/library@0.21.3/umd/index.min.js"></script>
+<script>
+window.CHECKIN = {
+  url: {{ url_for('main.checkin_validar', eid=ev.id)|tojson }},
+  counterUrl: {{ url_for('main.checkin_contagem', eid=ev.id)|tojson }},
+  csrf: {{ csrf_token|tojson }}
+};
+</script>
+<script src="{{ url_for('static', filename='js/checkin.js') }}"></script>
+{% endblock %}

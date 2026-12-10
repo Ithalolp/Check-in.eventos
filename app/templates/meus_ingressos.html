@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Meus ingressos{% endblock %}
+{% block content %}
+<h1>Meus ingressos e histórico</h1>
+{% if not itens %}<p class="vazio">Você ainda não se inscreveu em nenhum evento.</p>{% endif %}
+<div class="lista">
+{% for i in itens %}
+  <div class="item">
+    <strong>{{ i.titulo }}</strong>
+    <span>{{ i.data_inicio|dt }} · {{ i.local }}</span>
+    <span>
+      {% if i.status == 'cancelada' %}<span class="selo cancelado">inscrição cancelada</span>
+      {% elif i.ingresso_status == 'utilizado' %}<span class="selo encerrado">presença registrada em {{ i.data_hora|dt }}</span>
+      {% elif i.ingresso_status == 'cancelado' %}<span class="selo cancelado">ingresso cancelado</span>
+      {% else %}<span class="selo aberto">ingresso válido</span>{% endif %}
+    </span>
+    <span class="acoes">
+      {% if i.ingresso_status == 'valido' %}<a class="btn pequeno" href="{{ url_for('main.ingresso', iid=i.ingresso_id) }}">Ver QR Code</a>{% endif %}
+      {% if i.status == 'confirmada' and i.ingresso_status == 'valido' %}
+      <form method="post" action="{{ url_for('main.inscricao_cancelar', iid=i.id) }}" class="inline" onsubmit="return confirm('Cancelar esta inscrição?')">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="btn pequeno perigo">Cancelar inscrição</button></form>
+      {% endif %}
+    </span>
+  </div>
+{% endfor %}
+</div>
+{% endblock %}

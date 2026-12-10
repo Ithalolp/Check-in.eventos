@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="pt-BR">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"></head>
+<body style="margin:0;background:#F3F7FC;color:#18263B;font-family:Arial,Helvetica,sans-serif">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="padding:32px 12px">
+    <tr><td align="center">
+      <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:560px;background:#FFFFFF;border:1px solid #DCE7F4;border-radius:18px">
+        <tr><td style="padding:32px">
+          <p style="margin:0 0 22px;color:#087BFA;font-size:12px;font-weight:bold;letter-spacing:1.5px">CHECK-IN.EVENTOS</p>
+          <h1 style="margin:0 0 14px;font-size:25px;line-height:1.2">Inscrição confirmada!</h1>
+          <p style="margin:0 0 22px;color:#5D6A81;line-height:1.6">Olá, {{ nome }}. Sua vaga em <strong>{{ evento }}</strong> está confirmada.</p>
+          <p style="margin:0 0 6px;color:#5D6A81;font-size:14px">Quando</p>
+          <p style="margin:0 0 18px;font-weight:bold">{{ data_evento }}</p>
+          <p style="margin:0 0 6px;color:#5D6A81;font-size:14px">Onde</p>
+          <p style="margin:0 0 26px;font-weight:bold">{{ local }}</p>
+          <a href="{{ url_ingresso }}" style="display:inline-block;padding:13px 20px;border-radius:9px;background:#087BFA;color:#FFFFFF;font-weight:bold;text-decoration:none">Acessar meu ingresso</a>
+          <p style="margin:24px 0 0;color:#718198;font-size:13px;line-height:1.6">Apresente o QR Code do ingresso na entrada. Até o evento!</p>
+        </td></tr>
+      </table>
+    </td></tr>
+  </table>
+</body>
+</html>

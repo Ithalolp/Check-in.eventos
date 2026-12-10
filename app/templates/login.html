@@ -1,0 +1,21 @@
+{% extends "base_public.html" %}
+{% block title %}Entrar{% endblock %}
+{% block main_class %} auth-main{% endblock %}
+{% block content %}
+<section class="auth-intro" aria-labelledby="auth-intro-title">
+  <p class="auth-kicker">CHECK-IN.EVENTOS / ACESSO</p>
+  <h1 id="auth-intro-title">Sua comunidade acadêmica, em um só lugar.</h1>
+  <p>Acompanhe eventos, inscrições e ingressos digitais com praticidade.</p>
+</section>
+<section class="auth-panel" aria-labelledby="auth-form-title">
+  <p class="auth-panel-kicker">BEM-VINDO DE VOLTA</p>
+  <h2 id="auth-form-title">Entrar</h2>
+  <form method="post" class="form estreito">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <label>E-mail <input type="email" name="email" required autocomplete="email" value="{{ request.form.email }}"></label>
+    <label>Senha <input type="password" name="senha" required autocomplete="current-password"></label>
+    <button class="btn">Entrar</button>
+    <p>Não tem conta? <a href="{{ url_for('main.cadastro') }}">Cadastre-se</a>.</p>
+  </form>
+</section>
+{% endblock %}

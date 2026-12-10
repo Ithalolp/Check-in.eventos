@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<h1>Dashboard — {{ ev.titulo }}</h1>
+<div class="cartoes" id="cartoes" aria-live="polite"></div>
+<div class="grafico"><canvas id="grafico" aria-label="Entradas por hora" role="img"></canvas></div>
+<p id="dashboard-error" class="aviso erro" role="alert" hidden></p>
+<div class="dashboard-lists">
+  <section class="caixa">
+    <h2>Últimas entradas</h2>
+    <ul class="lista" id="ultimas-entradas" aria-live="polite"><li class="item">Carregando entradas…</li></ul>
+  </section>
+  <section class="caixa">
+    <h2>Tentativas recusadas</h2>
+    <ul class="lista" id="ultimas-recusas" aria-live="polite"><li class="item">Carregando tentativas…</li></ul>
+  </section>
+</div>
+<p class="meta">Atualiza a cada 10 segundos.</p>
+<p><a class="btn sec" href="{{ url_for('main.relatorio', eid=ev.id) }}">Exportar CSV</a> <a href="{{ url_for('main.evento', eid=ev.id) }}">← Voltar ao evento</a></p>
+{% endblock %}
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+const URL_DADOS = {{ url_for('main.dashboard_json', eid=ev.id)|tojson }};
+const ROTULOS = [["inscritos","Inscritos"],["presentes","Presentes"],["ausentes","Ausentes"],["vagas_livres","Vagas livres"],["cancelados","Cancelados"],["recusas","Recusas no check-in"],["taxa_presenca","Presença (%)"]];
+let chart;
+function renderLista(elemento, itens, detalhes, vazio) {
+  const linhas = itens.map(item => {
+    const linha = document.createElement("li"); linha.className = "item";
+    const titulo = document.createElement("strong"); titulo.textContent = item.nome || item.motivo;
+    const meta = document.createElement("span"); meta.textContent = detalhes(item);
+    linha.append(titulo, meta); return linha;
+  });
+  if (!linhas.length) {
+    const linha = document.createElement("li"); linha.className = "item"; linha.textContent = vazio;
+    linhas.push(linha);
+  }
+  elemento.replaceChildren(...linhas);
+}
+async function atualizar() {
+  let r;
+  try {
+    r = await fetch(URL_DADOS, {headers: {"Accept": "application/json"}});
+  } catch (error) {
+    document.getElementById("dashboard-error").hidden = false;
+    document.getElementById("dashboard-error").textContent = "Falha de conexão ao atualizar o dashboard.";
+    return;
+  }
+  if (!r.ok) {
+    document.getElementById("dashboard-error").hidden = false;
+    document.getElementById("dashboard-error").textContent = "Não foi possível atualizar o dashboard.";
+    return;
+  }
+  const d = await r.json();
+  document.getElementById("dashboard-error").hidden = true;
+  const box = document.getElementById("cartoes");
+  box.replaceChildren(...ROTULOS.map(([k, t]) => {
+    const c = document.createElement("div"); c.className = "cartao";
+    const n = document.createElement("strong"); n.textContent = d[k];
+    const s = document.createElement("span"); s.textContent = t;
+    c.append(n, s); return c;
+  }));
+  renderLista(document.getElementById("ultimas-entradas"), d.ultimas || [],
+    item => `${item.hora} · ${item.tipo === "manual" ? "manual" : "QR"} · Operador: ${item.operador}`,
+    "Nenhuma entrada registrada.");
+  renderLista(document.getElementById("ultimas-recusas"), d.ultimas_recusas || [],
+    item => `${item.hora} · Operador: ${item.operador}`,
+    "Nenhuma tentativa recusada.");
+  const labels = d.por_hora.map(x => x.hora), data = d.por_hora.map(x => x.total);
+  const styles = getComputedStyle(document.documentElement);
+  const primary = styles.getPropertyValue("--color-primary").trim();
+  const textMuted = styles.getPropertyValue("--color-text-muted").trim();
+  const grid = styles.getPropertyValue("--color-surface-secondary").trim();
+  if (!chart) {
+    chart = new Chart(document.getElementById("grafico"), {type: "bar",
+      data: {labels, datasets: [{label: "Entradas por hora", data, backgroundColor: primary}]},
+      options: {scales: {
+        x: {ticks: {color: textMuted}, grid: {color: grid}},
+        y: {beginAtZero: true, ticks: {precision: 0, color: textMuted}, grid: {color: grid}}
+      }}});
+  } else { chart.data.labels = labels; chart.data.datasets[0].data = data; chart.update(); }
+}
+atualizar(); setInterval(atualizar, 10000);
+</script>
+{% endblock %}

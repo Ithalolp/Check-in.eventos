@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Participantes{% endblock %}
+{% block content %}
+<h1>Participantes — {{ ev.titulo }}</h1>
+<form method="get" class="busca">
+  <label for="participant-search">Buscar participante</label>
+  <input id="participant-search" type="search" name="q" value="{{ q }}" placeholder="Nome, e-mail, matrícula ou curso" autocomplete="off">
+  <button class="btn">Buscar</button>
+  <a class="btn sec" href="{{ url_for('main.relatorio', eid=ev.id) }}">Exportar CSV</a>
+</form>
+<div class="rolagem"><table>
+  <thead><tr><th>Nome</th><th>E-mail</th><th>Matrícula</th><th>Curso</th><th>Inscrição</th><th>Ingresso</th><th>Entrada</th></tr></thead>
+  <tbody>{% for p in itens %}
+    <tr><td>{{ p.nome }}</td><td>{{ p.email }}</td><td>{{ p.matricula or '—' }}</td><td>{{ p.curso or '—' }}</td><td>{{ p.status }}</td><td>{{ p.ingresso_status }}</td>
+        <td>{{ (p.data_hora|dt ~ ' (' ~ p.tipo ~ ')') if p.data_hora else '—' }}</td></tr>
+  {% else %}<tr><td colspan="7">Nenhum participante encontrado.</td></tr>{% endfor %}</tbody>
+</table></div>
+<p><a href="{{ url_for('main.evento', eid=ev.id) }}">← Voltar ao evento</a></p>
+{% endblock %}

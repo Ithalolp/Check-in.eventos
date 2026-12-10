@@ -1,0 +1,57 @@
+{% extends "base_public.html" %}
+{% block title %}Administração de eventos | Check-in de Eventos{% endblock %}
+{% block main_class %} admin-main{% endblock %}
+{% block content %}
+<div class="admin-page">
+  <header class="admin-header">
+    <div>
+      <p class="section-kicker">ÁREA RESTRITA</p>
+      <h1>Administração de eventos</h1>
+      <p>Gerencie eventos, inscrições, participantes e check-in.</p>
+    </div>
+    <a class="button button-primary" href="{{ url_for('main.evento_novo') }}">Criar evento <span aria-hidden="true">+</span></a>
+  </header>
+
+  <section class="admin-event-list" aria-label="Todos os eventos">
+    {% for ev in eventos %}
+    <article class="admin-event-card">
+      <div class="admin-event-summary">
+        <div class="admin-event-title">
+          <h2><a href="{{ url_for('main.evento', eid=ev.id) }}">{{ ev.titulo }}</a></h2>
+          <span class="admin-status admin-status-{{ ev.status }}">{{ ev.status }}</span>
+        </div>
+        <p>{{ ev.data_inicio|dt }} · {{ ev.local }}</p>
+        <p>Organizador: {{ ev.organizador_nome }} · {{ ev.inscritos }} / {{ ev.limite_vagas }} inscrições · {{ ev.presentes }} presenças</p>
+      </div>
+      <nav class="admin-event-actions" aria-label="Ações para {{ ev.titulo }}">
+        <a class="button button-secondary button-small" href="{{ url_for('main.evento', eid=ev.id) }}">Ver evento</a>
+        {% if ev.status == 'aberto' %}
+        <a class="button button-secondary button-small" href="{{ url_for('main.evento_editar', eid=ev.id) }}">Editar</a>
+        {% endif %}
+        <a class="button button-secondary button-small" href="{{ url_for('main.participantes', eid=ev.id) }}">Participantes</a>
+        <a class="button button-secondary button-small" href="{{ url_for('main.dashboard', eid=ev.id) }}">Dashboard</a>
+        <a class="button button-secondary button-small" href="{{ url_for('main.checkin', eid=ev.id) }}">Check-in</a>
+        <a class="button button-secondary button-small" href="{{ url_for('main.operadores', eid=ev.id) }}">Operadores</a>
+        <a class="button button-secondary button-small" href="{{ url_for('main.relatorio', eid=ev.id) }}">Exportar CSV</a>
+        {% if ev.status == 'aberto' %}
+        <form method="post" action="{{ url_for('main.evento_encerrar', eid=ev.id) }}" onsubmit="return confirm('Encerrar este evento?')">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <button class="button button-secondary button-small" type="submit">Encerrar</button>
+        </form>
+        <form method="post" action="{{ url_for('main.evento_cancelar', eid=ev.id) }}" onsubmit="return confirm('Cancelar este evento? Os ingressos serão invalidados.')">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <button class="button button-danger button-small" type="submit">Cancelar</button>
+        </form>
+        {% endif %}
+      </nav>
+    </article>
+    {% else %}
+    <div class="admin-empty">
+      <h2>Nenhum evento cadastrado</h2>
+      <p>Crie o primeiro evento para começar a gerenciar inscrições e presença.</p>
+      <a class="button button-primary" href="{{ url_for('main.evento_novo') }}">Criar evento</a>
+    </div>
+    {% endfor %}
+  </section>
+</div>
+{% endblock %}

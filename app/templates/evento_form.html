@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Editar' if ev else 'Novo' }} evento{% endblock %}
+{% block content %}
+<h1>{{ 'Editar evento' if ev else 'Novo evento' }}</h1>
+<form method="post" class="form">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <label>Título <input name="titulo" required minlength="3" maxlength="150" value="{{ v.titulo or '' }}"></label>
+  <label>Descrição <textarea name="descricao" rows="4">{{ v.descricao or '' }}</textarea></label>
+  <label>Local <input name="local" required maxlength="200" value="{{ v.local or '' }}"></label>
+  <label>Carga horária em horas (opcional) <input type="number" name="carga_horaria" min="1" max="2147483647" step="1" value="{{ v.carga_horaria or '' }}"></label>
+  <div class="grade">
+    <label>Início do evento <input type="datetime-local" name="data_inicio" required value="{{ v.data_inicio|dt_input }}"></label>
+    <label>Término do evento <input type="datetime-local" name="data_fim" required value="{{ v.data_fim|dt_input }}"></label>
+    <label>Abertura das inscrições <input type="datetime-local" name="inicio_inscricao" required value="{{ v.inicio_inscricao|dt_input }}"></label>
+    <label>Fim das inscrições <input type="datetime-local" name="fim_inscricao" required value="{{ v.fim_inscricao|dt_input }}"></label>
+    <label>Limite de vagas <input type="number" name="limite_vagas" required min="1" value="{{ v.limite_vagas or '' }}"></label>
+  </div>
+  <button class="btn">Salvar</button>
+</form>
+{% endblock %}
