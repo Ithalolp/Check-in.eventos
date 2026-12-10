@@ -77,6 +77,33 @@ class TestDatabaseMigrations(unittest.TestCase):
             os.remove(path)
 
 
+class TestVercelDeployment(unittest.TestCase):
+    def test_entrypoint_exports_flask_app_and_serves_public_static_assets(self):
+        from index import app as vercel_app
+
+        response = vercel_app.test_client().get("/static/css/base.css")
+        self.addCleanup(response.close)
+        self.assertEqual(response.status_code, 200)
+
+    def test_vercel_requires_persistent_postgres_database(self):
+        with patch.dict(os.environ, {
+            "VERCEL": "1",
+            "SECRET_KEY": "test-key",
+            "DATABASE_URL": "sqlite:///instance/checkin.db",
+        }):
+            with self.assertRaisesRegex(RuntimeError, "persistent PostgreSQL"):
+                create_app()
+
+    def test_vercel_requires_a_configured_secret_key(self):
+        with patch.dict(os.environ, {
+            "VERCEL": "1",
+            "SECRET_KEY": "",
+            "DATABASE_URL": "postgresql://db.example/checkin",
+        }):
+            with self.assertRaisesRegex(RuntimeError, "SECRET_KEY"):
+                create_app()
+
+
 class TestInscricao(Base):
     def test_carga_horaria_opcional_criacao_edicao_e_validacao(self):
         self.assertIsNone(db.one("SELECT carga_horaria FROM evento WHERE id=?", (self.eid,))["carga_horaria"])

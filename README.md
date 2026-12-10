@@ -109,6 +109,22 @@ Abra no navegador: **http://127.0.0.1:5000**
 
 Para parar o servidor, volte ao terminal e aperte `Ctrl + C`.
 
+### Deploy na Vercel
+
+O projeto exporta o Flask por `index.py`, que a Vercel reconhece como entrada da aplicação. Mantenha o **Root Directory**
+do projeto apontando para a raiz do repositório, onde ficam `index.py` e `requirements.txt`.
+
+Em **Settings → Environment Variables**, configure:
+
+- `SECRET_KEY`: gere uma chave aleatória com o comando da Parte 3.
+- `DATABASE_URL`: URL PostgreSQL persistente do Supabase. SQLite não funciona como banco de produção na Vercel.
+- `ADMIN_EMAILS`: e-mails autorizados para acessar `/admin`, se necessário.
+- `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD` e `SMTP_FROM`: opcionais, para e-mails de confirmação.
+
+Inicialize o schema do banco conforme a Parte 1 antes de abrir o site. Os arquivos estáticos ficam em `public/static`
+e são publicados pela Vercel nos caminhos `/static/...`. Depois de salvar as variáveis e publicar um novo deploy,
+confira os logs de build e os logs da Function se o site ainda não abrir.
+
 #### (Opcional) Dados de demonstração
 
 Com o banco já criado, rode **uma vez**:
@@ -191,7 +207,9 @@ ZXing e Chart.js vêm de CDN (precisa de internet).
 
 ```
 run.py · requirements.txt · .env.example
-app/            __init__.py, db.py, services.py, views.py, cli.py, schema.sql, templates/, static/
+index.py        entrada WSGI Flask para a Vercel
+app/            __init__.py, db.py, services.py, views.py, cli.py, schema.sql, templates/
+public/static/  CSS, JavaScript e imagens servidos pela Vercel
 database/       supabase.sql (rodar no Supabase), schema_postgres.sql (sem RLS)
 tests/          test_regras.py
 ```

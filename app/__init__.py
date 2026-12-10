@@ -14,17 +14,22 @@ from . import db, services
 
 
 def create_app(config=None):
-    app = Flask(__name__, instance_relative_config=True)
+    static_folder = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "public", "static"))
+    app = Flask(__name__, instance_relative_config=True, static_folder=static_folder)
     app.config.update(
         SECRET_KEY=os.environ.get("SECRET_KEY", "dev-inseguro-troque-em-producao"),
         DATABASE_URL=os.environ.get("DATABASE_URL", "sqlite:///" + os.path.join(app.instance_path, "checkin.db")),
         SESSION_COOKIE_HTTPONLY=True,
         SESSION_COOKIE_SAMESITE="Lax",
-        SESSION_COOKIE_SECURE=os.environ.get("COOKIE_SECURE") == "1",
+        SESSION_COOKIE_SECURE=os.environ.get("COOKIE_SECURE") == "1" or os.environ.get("VERCEL") == "1",
     )
     if config:
         app.config.update(config)
-    os.makedirs(app.instance_path, exist_ok=True)
+    if os.environ.get("VERCEL") == "1":
+        if not os.environ.get("SECRET_KEY"):
+            raise RuntimeError("Configure SECRET_KEY in the Vercel project environment variables.")
+        if not app.config["DATABASE_URL"].startswith(("postgres://", "postgresql://")):
+            raise RuntimeError("Configure a persistent PostgreSQL DATABASE_URL in Vercel; SQLite is not supported there.")
 
     app.teardown_appcontext(db.close_conn)
 
