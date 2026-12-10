@@ -33,6 +33,12 @@ def create_app(config=None):
 
     app.teardown_appcontext(db.close_conn)
 
+    @app.errorhandler(db.DatabaseUnavailable)
+    def database_unavailable(_error):
+        g.user = None
+        response = render_template("erro_banco.html")
+        return response, 503, {"Retry-After": "30"}
+
     @app.before_request
     def carregar_sessao():
         if request.endpoint == "static":

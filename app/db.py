@@ -17,6 +17,14 @@ except ImportError:  # psycopg2 só é necessário com PostgreSQL
     psycopg2 = None
     INTEGRITY_ERRORS = (sqlite3.IntegrityError,)
 
+DATABASE_OPERATION_ERRORS = (sqlite3.OperationalError,)
+if psycopg2 is not None:
+    DATABASE_OPERATION_ERRORS += (psycopg2.OperationalError,)
+
+
+class DatabaseUnavailable(RuntimeError):
+    """A conexão ou consulta ao banco não pôde ser concluída."""
+
 
 def is_pg():
     return current_app.config["DATABASE_URL"].startswith(("postgres://", "postgresql://"))
@@ -28,14 +36,27 @@ def get_conn():
         if is_pg():
             if psycopg2 is None:
                 raise RuntimeError("Instale psycopg2-binary para usar PostgreSQL.")
-            conn = psycopg2.connect(url, cursor_factory=psycopg2.extras.RealDictCursor)
+            try:
+                conn = psycopg2.connect(
+                    url,
+                    cursor_factory=psycopg2.extras.RealDictCursor,
+                    connect_timeout=5,
+                    sslmode="require",
+                )
+            except psycopg2.OperationalError as exc:
+                current_app.logger.exception("PostgreSQL connection failed.")
+                raise DatabaseUnavailable from exc
         else:
-            path = url.replace("sqlite:///", "", 1)
-            if path != ":memory:":
-                Path(path).parent.mkdir(parents=True, exist_ok=True)
-            conn = sqlite3.connect(path, detect_types=sqlite3.PARSE_DECLTYPES, isolation_level=None)
-            conn.row_factory = sqlite3.Row
-            conn.execute("PRAGMA foreign_keys=ON")
+            try:
+                path = url.replace("sqlite:///", "", 1)
+                if path != ":memory:":
+                    Path(path).parent.mkdir(parents=True, exist_ok=True)
+                conn = sqlite3.connect(path, detect_types=sqlite3.PARSE_DECLTYPES, isolation_level=None)
+                conn.row_factory = sqlite3.Row
+                conn.execute("PRAGMA foreign_keys=ON")
+            except sqlite3.OperationalError as exc:
+                current_app.logger.exception("SQLite connection failed.")
+                raise DatabaseUnavailable from exc
         g.db = conn
     return g.db
 
@@ -54,8 +75,12 @@ def _sql(sql):
 
 
 def execute(sql, params=()):
-    cur = get_conn().cursor()
-    cur.execute(_sql(sql), params)
+    try:
+        cur = get_conn().cursor()
+        cur.execute(_sql(sql), params)
+    except DATABASE_OPERATION_ERRORS as exc:
+        current_app.logger.exception("Database query failed.")
+        raise DatabaseUnavailable from exc
     return cur
 
 

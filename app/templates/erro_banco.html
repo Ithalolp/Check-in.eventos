@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}Serviço temporariamente indisponível{% endblock %}
+{% block content %}
+<section aria-labelledby="database-error-title">
+  <div class="aviso erro" role="alert">Não foi possível acessar o serviço de dados agora.</div>
+  <h1 id="database-error-title">Estamos reconectando.</h1>
+  <p>Tente novamente em alguns instantes. Seus dados não são alterados por esta tela.</p>
+  <p><a class="btn" href="{{ url_for('main.index') }}">Tentar novamente</a></p>
+</section>
+{% endblock %}

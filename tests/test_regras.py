@@ -104,6 +104,29 @@ class TestVercelDeployment(unittest.TestCase):
                 create_app()
 
 
+class TestDatabaseUnavailable(unittest.TestCase):
+    def test_postgres_connection_error_returns_degraded_503(self):
+        with patch.dict(os.environ, {"VERCEL": ""}):
+            app = create_app({
+                "DATABASE_URL": "postgresql://db.example/checkin",
+                "SECRET_KEY": "teste",
+                "TESTING": True,
+            })
+
+        with patch(
+            "app.db.psycopg2.connect",
+            side_effect=db.psycopg2.OperationalError(
+                'FATAL: password authentication failed for user "postgres"'
+            ),
+        ):
+            response = app.test_client().get("/")
+
+        self.assertEqual(response.status_code, 503)
+        self.assertEqual(response.headers["Retry-After"], "30")
+        self.assertIn("Estamos reconectando.", response.get_data(as_text=True))
+        self.assertNotIn("password authentication failed", response.get_data(as_text=True))
+
+
 class TestInscricao(Base):
     def test_carga_horaria_opcional_criacao_edicao_e_validacao(self):
         self.assertIsNone(db.one("SELECT carga_horaria FROM evento WHERE id=?", (self.eid,))["carga_horaria"])
